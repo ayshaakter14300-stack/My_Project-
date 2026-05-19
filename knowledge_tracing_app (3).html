@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Knowledge Tracing System</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:#f0f2f5;min-height:100vh}
+.header{background:#1a2744;color:white;padding:1rem 1.25rem}
+.header h1{font-size:17px;font-weight:600}
+.header p{font-size:12px;opacity:0.65;margin-top:2px}
+.tabs{display:flex;background:white;border-bottom:1px solid #ddd;position:sticky;top:0;z-index:10}
+.tab{flex:1;padding:10px 2px;font-size:10px;text-align:center;cursor:pointer;color:#888;border:none;background:none;border-bottom:3px solid transparent;line-height:1.4}
+.tab.active{color:#1a2744;border-bottom-color:#1a2744;font-weight:700}
+.section{padding:1rem;display:none}
+.section.active{display:block}
+.card{background:white;border-radius:12px;border:1px solid #e0e0e0;padding:1rem 1.25rem;margin-bottom:12px}
+.stat-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:12px}
+.stat-card{background:#f5f7fa;border-radius:8px;padding:.85rem 1rem}
+.stat-label{font-size:11px;color:#888;margin-bottom:4px}
+.stat-val{font-size:20px;font-weight:700;color:#1a2744}
+.badge{display:inline-block;font-size:11px;padding:3px 10px;border-radius:99px;font-weight:600}
+.badge-success{background:#eaf3de;color:#3b6d11}
+.badge-danger{background:#fcebeb;color:#a32d2d}
+.badge-info{background:#e6f1fb;color:#185fa5}
+.badge-warn{background:#fff8e1;color:#b45309}
+.progress-bar{height:6px;background:#e0e0e0;border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;background:#1a2744;transition:width .4s}
+input,select{width:100%;padding:10px 12px;font-size:14px;border:1.5px solid #ddd;border-radius:8px;background:white;color:#333;margin-bottom:10px;outline:none}
+input:focus,select:focus{border-color:#1a2744}
+.btn{width:100%;padding:11px;background:#1a2744;color:white;border:none;border-radius:8px;font-size:14px;cursor:pointer;margin-bottom:8px;font-weight:600}
+.btn:active{opacity:.85}
+.btn-outline{background:transparent;color:#1a2744;border:1.5px solid #1a2744}
+.btn-green{background:#3b6d11}
+.option-btn{padding:11px 14px;border:1.5px solid #ddd;border-radius:8px;background:white;text-align:left;font-size:13px;cursor:pointer;color:#333;transition:all .15s;width:100%;margin-bottom:8px;display:block}
+.option-btn:hover{border-color:#1a2744;background:#f0f4ff}
+.option-btn.correct{background:#eaf3de;border-color:#3b6d11;color:#3b6d11;font-weight:600}
+.option-btn.wrong{background:#fcebeb;border-color:#a32d2d;color:#a32d2d}
+.result-msg{padding:10px 14px;border-radius:8px;font-size:13px;margin:8px 0;font-weight:500}
+.result-correct{background:#eaf3de;color:#3b6d11}
+.result-wrong{background:#fcebeb;color:#a32d2d}
+.skill-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.skill-name{font-size:12px;flex-shrink:0;width:130px}
+.skill-pct{font-size:12px;color:#888;width:35px;text-align:right}
+.sec-title{font-size:11px;font-weight:700;color:#888;margin-bottom:10px;text-transform:uppercase;letter-spacing:.5px}
+.login-wrap{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2rem;background:#f0f2f5}
+.login-card{background:white;border-radius:16px;padding:2rem;width:100%;max-width:380px;box-shadow:0 2px 16px rgba(0,0,0,.08)}
+.tab-sw{display:flex;background:#f5f7fa;border-radius:8px;padding:3px;margin-bottom:16px}
+.tab-sw button{flex:1;padding:8px;border:none;background:none;font-size:13px;cursor:pointer;border-radius:6px;color:#888}
+.tab-sw button.active{background:white;color:#1a2744;font-weight:700;box-shadow:0 1px 4px rgba(0,0,0,.1)}
+.fl{font-size:12px;font-weight:600;color:#555;margin-bottom:4px;display:block}
+.alert{padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:10px}
+.alert-danger{background:#fcebeb;color:#a32d2d}
+.alert-success{background:#eaf3de;color:#3b6d11}
+.divider{border:none;border-top:1px solid #f0f0f0;margin:12px 0}
+.topic-chip{display:inline-block;font-size:11px;padding:4px 10px;border-radius:99px;font-weight:600;margin-right:4px;margin-bottom:4px;cursor:pointer;border:1.5px solid transparent}
+.topic-chip.sel{border-color:#1a2744;background:#e6f1fb;color:#1a2744}
+.topic-chip.unsel{background:#f5f7fa;color:#888;border-color:#e0e0e0}
+.timer-box{display:flex;align-items:center;justify-content:space-between;background:#f5f7fa;border-radius:8px;padding:8px 12px;margin-bottom:10px}
+.timer-num{font-size:22px;font-weight:700;color:#1a2744}
+.timer-warn{color:#a32d2d}
+.q-box{background:#f5f7fa;border-radius:8px;padding:1rem;margin:8px 0;font-size:14px;line-height:1.6;font-weight:500}
+.diff-dot{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:3px}
+.mini-bar{width:55px;height:5px;background:#e0e0e0;border-radius:99px;overflow:hidden;margin-top:3px}
+.mini-fill{height:100%;border-radius:99px}
+.topic-card{background:#f5f7fa;border-radius:10px;padding:10px 12px;margin-bottom:8px}
+.topic-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.sparkline{display:flex;align-items:flex-end;gap:2px;height:24px}
+.spark-bar{width:8px;border-radius:2px;background:#1a2744}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-screen" class="login-wrap">
+  <div class="login-card">
+    <div style="text-align:center;margin-bottom:1.5rem">
+      <div style="font-size:40px">🧠</div>
+      <h2 style="font-size:20px;color:#1a2744;margin-top:8px">Knowledge Tracing</h2>
+      <p style="font-size:13px;color:#888;margin-top:4px">Topic-wise Adaptive Learning</p>
+    </div>
+    <div class="tab-sw">
+      <button class="active" onclick="switchLT('login')">Login</button>
+      <button onclick="switchLT('register')">Register</button>
+    </div>
+    <div id="login-form">
+      <div id="login-alert" class="alert alert-danger" style="display:none"></div>
+      <label class="fl">Student ID</label>
+      <input id="ln" placeholder="e.g. student_1">
+      <label class="fl">Password</label>
+      <input type="password" id="lp" placeholder="Password">
+      <button class="btn" onclick="doLogin()">Login →</button>
+      <p style="font-size:12px;color:#888;text-align:center">Default: student_1~10 | Pass: <b>1234</b></p>
+    </div>
+    <div id="register-form" style="display:none">
+      <div id="reg-alert" style="display:none" class="alert"></div>
+      <label class="fl">Full Name</label><input id="rn" placeholder="Your name">
+      <label class="fl">Student ID</label><input id="ri" placeholder="e.g. student_11">
+      <label class="fl">Password</label><input type="password" id="rp" placeholder="Password">
+      <label class="fl">Confirm</label><input type="password" id="rp2" placeholder="Repeat">
+      <button class="btn" onclick="doReg()">Create Account →</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="main-app" style="display:none">
+  <div class="header">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><h1>🧠 Knowledge Tracing</h1><p id="hname">Welcome!</p></div>
+      <button onclick="doLogout()" style="background:rgba(255,255,255,.15);border:none;color:white;padding:6px 12px;border-radius:8px;font-size:12px;cursor:pointer">Logout</button>
+    </div>
+  </div>
+  <div class="tabs">
+    <button class="tab active" onclick="showTab('dashboard')">📊<br>Dashboard</button>
+    <button class="tab" onclick="showTab('quiz')">✏️<br>Quiz</button>
+    <button class="tab" onclick="showTab('progress')">📈<br>Progress</button>
+    <button class="tab" onclick="showTab('leaderboard')">🏆<br>Board</button>
+    <button class="tab" id="admin-tab" style="display:none" onclick="showTab('admin')">⚙️<br>Admin</button>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div id="tab-dashboard" class="section active">
+    <div id="dash-banner"></div>
+    <div class="stat-grid">
+      <div class="stat-card"><div class="stat-label">Total Attempts</div><div class="stat-val" id="d-att">0</div></div>
+      <div class="stat-card"><div class="stat-label">Accuracy</div><div class="stat-val" id="d-acc">0%</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Time/Q</div><div class="stat-val" id="d-time">0s</div></div>
+      <div class="stat-card"><div class="stat-label">XP Earned</div><div class="stat-val" id="d-xp">0</div></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">Topic Performance</div>
+      <div id="d-topics"></div>
+    </div>
+    <button class="btn" onclick="showTab('quiz')">Start Quiz →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="tab-quiz" class="section">
+    <!-- SETUP -->
+    <div id="quiz-setup" class="card">
+      <div class="sec-title">Choose Course & Topics</div>
+      <label class="fl">Course</label>
+      <select id="q-course" onchange="updateTopics()">
+        <option value="Data Analysis">Data Analysis</option>
+        <option value="Pattern Recognition">Pattern Recognition</option>
+      </select>
+      <label class="fl">Select Topics</label>
+      <div id="topic-chips" style="margin-bottom:10px"></div>
+      <label class="fl">Questions per Topic</label>
+      <select id="q-count">
+        <option value="3">3 per topic</option>
+        <option value="5" selected>5 per topic</option>
+      </select>
+      <div style="background:#e6f1fb;border-radius:8px;padding:10px;font-size:12px;color:#185fa5;margin-bottom:10px">
+        💡 Questions go from <b>Easy → Medium → Hard</b> within each topic automatically.
+      </div>
+      <button class="btn" onclick="startQuiz()">Start Quiz →</button>
+    </div>
+
+    <!-- ACTIVE QUIZ -->
+    <div id="quiz-active" style="display:none">
+      <div class="card">
+        <!-- Timer -->
+        <div class="timer-box">
+          <div>
+            <div style="font-size:11px;color:#888">Time This Question</div>
+            <div class="timer-num" id="q-timer">0s</div>
+          </div>
+          <div style="text-align:right">
+            <div style="font-size:11px;color:#888">Avg So Far</div>
+            <div style="font-size:14px;font-weight:600;color:#1a2744" id="q-avg-time">0s</div>
+          </div>
+        </div>
+        <!-- Info row -->
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+          <div>
+            <span id="q-topic-tag" style="font-size:11px;font-weight:700;color:#185fa5;background:#e6f1fb;padding:3px 8px;border-radius:99px"></span>
+            <span id="q-diff-tag" style="font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;margin-left:4px"></span>
+          </div>
+          <span style="font-size:12px;color:#888" id="q-counter">Q1/1</span>
+        </div>
+        <!-- Progress bar -->
+        <div style="height:4px;background:#e0e0e0;border-radius:99px;margin-bottom:12px">
+          <div id="q-pbar" style="height:4px;background:#1a2744;border-radius:99px;transition:width .3s;width:0%"></div>
+        </div>
+        <div class="q-box" id="q-text">-</div>
+        <div id="q-opts"></div>
+        <div id="q-result" style="display:none"></div>
+        <button class="btn" id="q-next" style="display:none;margin-top:8px" onclick="nextQ()">Next →</button>
+      </div>
+    </div>
+
+    <!-- DONE -->
+    <div id="quiz-done" style="display:none" class="card">
+      <div style="text-align:center;padding:1rem 0">
+        <div style="font-size:44px" id="done-emoji">🏆</div>
+        <div style="font-size:42px;font-weight:700;color:#1a2744;margin-top:8px" id="done-score">0/0</div>
+        <div style="font-size:13px;color:#888;margin-top:4px" id="done-sub"></div>
+        <div style="margin-top:10px" id="done-badge"></div>
+      </div>
+      <div class="divider"></div>
+      <div class="sec-title">⏱ Time Analysis</div>
+      <div id="done-time"></div>
+      <div class="divider"></div>
+      <div class="sec-title">Topic Breakdown</div>
+      <div id="done-topics"></div>
+      <div class="divider"></div>
+      <div class="sec-title">Question Review</div>
+      <div id="done-review"></div>
+      <button class="btn" style="margin-top:12px" onclick="resetQuiz()">Try Again</button>
+      <button class="btn btn-outline" onclick="showTab('progress')">View Progress →</button>
+    </div>
+  </div>
+
+  <!-- PROGRESS -->
+  <div id="tab-progress" class="section">
+    <div class="card">
+      <div class="sec-title">📈 Topic-wise Progress</div>
+      <div id="prog-topics"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">⏱ Time Per Question (by difficulty)</div>
+      <div id="prog-time"></div>
+    </div>
+    <div class="card">
+      <div class="sec-title">📋 Full Attempt History</div>
+      <div id="prog-history"></div>
+    </div>
+  </div>
+
+  <!-- LEADERBOARD -->
+  <div id="tab-leaderboard" class="section">
+    <div class="card">
+      <div class="sec-title">🏆 Leaderboard</div>
+      <div id="lb-list"></div>
+    </div>
+  </div>
+
+  <!-- ADMIN -->
+  <div id="tab-admin" class="section">
+    <div class="card">
+      <div class="sec-title">⚙️ All Students Overview</div>
+      <div id="admin-content"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ QUESTION BANK ============
+// Each topic has questions sorted Easy(1) → Medium(2) → Hard(3)
+var QB = {
+  "Data Analysis": {
+    "Descriptive Stats": [
+      {d:1, q:"What does 'mean' represent?", opts:["Largest value","Sum divided by count","Middle value","Most frequent"], ans:1, xp:5},
+      {d:1, q:"What is the median?", opts:["Sum/count","Most frequent","Middle value when sorted","Largest-smallest"], ans:2, xp:5},
+      {d:2, q:"Which is most resistant to outliers?", opts:["Mean","Range","Variance","Median"], ans:3, xp:10},
+      {d:2, q:"Standard deviation measures?", opts:["Central tendency","Spread of data","Correlation","Shape"], ans:1, xp:10},
+      {d:3, q:"If mean > median, the distribution is?", opts:["Symmetric","Left-skewed","Right-skewed","Bimodal"], ans:2, xp:20},
+      {d:3, q:"Coefficient of variation (CV) is used to?", opts:["Compare spreads across different units","Find outliers","Calculate skewness","Measure correlation"], ans:0, xp:20}
+    ],
+    "Data Visualization": [
+      {d:1, q:"Which chart compares categories?", opts:["Line chart","Scatter plot","Bar chart","Histogram"], ans:2, xp:5},
+      {d:1, q:"A pie chart shows?", opts:["Trends over time","Parts of a whole","Correlation","Distribution"], ans:1, xp:5},
+      {d:2, q:"What does a box plot display?", opts:["Only mean","Only median","Quartiles and outliers","Frequency"], ans:2, xp:10},
+      {d:2, q:"A scatter plot is best for?", opts:["Comparing parts","Showing relationship between 2 variables","Frequency distribution","Trend over time"], ans:1, xp:10},
+      {d:3, q:"A bimodal histogram suggests?", opts:["Normal distribution","Two distinct groups in data","Skewed data","Missing values"], ans:1, xp:20},
+      {d:3, q:"In a box plot, whiskers extend to?", opts:["Min and max always","1.5×IQR from quartiles","Mean±SD","First and last values"], ans:1, xp:20}
+    ],
+    "Correlation & Regression": [
+      {d:1, q:"Correlation coefficient ranges from?", opts:["0 to 1","-1 to 1","0 to 100","-100 to 100"], ans:1, xp:5},
+      {d:1, q:"A correlation of 0 means?", opts:["Perfect positive","No linear relationship","Perfect negative","Moderate relationship"], ans:1, xp:5},
+      {d:2, q:"In linear regression, R² represents?", opts:["Slope value","Intercept","Proportion of variance explained","Error rate"], ans:2, xp:10},
+      {d:2, q:"Positive correlation means?", opts:["As X↑, Y↓","As X↑, Y↑","No relationship","Inverse relationship"], ans:1, xp:10},
+      {d:3, q:"Multicollinearity in regression means?", opts:["Outliers present","High correlation between predictors","Low R²","Non-linear data"], ans:1, xp:20},
+      {d:3, q:"If p-value < 0.05 in regression, the predictor is?", opts:["Not significant","Statistically significant","An outlier","Collinear"], ans:1, xp:20}
+    ],
+    "Data Cleaning": [
+      {d:1, q:"What is data cleaning?", opts:["Deleting data","Fixing errors, duplicates, missing values","Sorting data","Visualizing data"], ans:1, xp:5},
+      {d:1, q:"Imputation means?", opts:["Removing missing data","Filling missing values","Sorting columns","Creating charts"], ans:1, xp:5},
+      {d:2, q:"Which is NOT a method to handle missing data?", opts:["Mean imputation","Deletion","Regression imputation","Data duplication"], ans:3, xp:10},
+      {d:2, q:"Normalization scales data to?", opts:["0 to 100","Same range usually 0-1","Negative values","Integer values only"], ans:1, xp:10},
+      {d:3, q:"Z-score normalization transforms data to?", opts:["0 to 1 range","Mean=0 SD=1","Positive only","Log scale"], ans:1, xp:20},
+      {d:3, q:"One-hot encoding is used for?", opts:["Numerical scaling","Converting categorical to binary columns","Removing duplicates","Handling outliers"], ans:1, xp:20}
+    ]
+  },
+  "Pattern Recognition": {
+    "Classification Basics": [
+      {d:1, q:"Classification assigns?", opts:["A number","A category label","A cluster","A rank"], ans:1, xp:5},
+      {d:1, q:"Training data is used for?", opts:["Testing","Building the model","Deployment","Validation only"], ans:1, xp:5},
+      {d:2, q:"What is overfitting?", opts:["Model too simple","Memorizes training, fails on new data","Low training accuracy","Missing data issue"], ans:1, xp:10},
+      {d:2, q:"Cross-validation helps to?", opts:["Speed up training","Evaluate model on multiple splits","Remove outliers","Reduce features"], ans:1, xp:10},
+      {d:3, q:"Bias-variance tradeoff means?", opts:["High bias = overfitting","Low variance = underfitting","Complex models have low bias but high variance","Simple models have low bias"], ans:2, xp:20},
+      {d:3, q:"Ensemble methods combine models to?", opts:["Increase complexity","Reduce overfitting and improve accuracy","Use less data","Speed up prediction"], ans:1, xp:20}
+    ],
+    "Evaluation Metrics": [
+      {d:1, q:"Accuracy is?", opts:["TP/Total","Correct predictions / Total predictions","TP/(TP+FP)","TP/(TP+FN)"], ans:1, xp:5},
+      {d:1, q:"A confusion matrix shows?", opts:["Feature importance","True/False Positive and Negative counts","Correlation","Cluster sizes"], ans:1, xp:5},
+      {d:2, q:"Precision is?", opts:["TP/(TP+FP)","TP/(TP+FN)","TN/(TN+FP)","All correct/total"], ans:0, xp:10},
+      {d:2, q:"Recall (Sensitivity) is?", opts:["TP/(TP+FP)","TP/(TP+FN)","TN/(TN+FP)","FP/(FP+TN)"], ans:1, xp:10},
+      {d:3, q:"F1 Score is the harmonic mean of?", opts:["Accuracy and recall","Precision and recall","Precision and specificity","Accuracy and precision"], ans:1, xp:20},
+      {d:3, q:"AUC-ROC curve measures?", opts:["Training speed","Classification performance across all thresholds","Feature importance","Cluster quality"], ans:1, xp:20}
+    ],
+    "Feature Engineering": [
+      {d:1, q:"A feature in ML is?", opts:["Output label","Input variable/column","The algorithm","Accuracy score"], ans:1, xp:5},
+      {d:1, q:"Feature selection means?", opts:["Creating new features","Choosing the most relevant features","Removing all features","Normalizing features"], ans:1, xp:5},
+      {d:2, q:"PCA is used for?", opts:["Classification","Dimensionality reduction","Clustering","Evaluation"], ans:1, xp:10},
+      {d:2, q:"One-hot encoding is applied to?", opts:["Numerical features","Categorical features","Text only","Image data"], ans:1, xp:10},
+      {d:3, q:"The 'curse of dimensionality' refers to?", opts:["Too many rows","Performance degrades with many features","Low accuracy","Overfitting only"], ans:1, xp:20},
+      {d:3, q:"L1 regularization (Lasso) tends to?", opts:["Increase all weights","Set some weights exactly to zero","Only reduce weights","Increase bias"], ans:1, xp:20}
+    ],
+    "Clustering": [
+      {d:1, q:"Clustering is what type of learning?", opts:["Supervised","Reinforcement","Unsupervised","Semi-supervised"], ans:2, xp:5},
+      {d:1, q:"K-means groups data into?", opts:["Infinite groups","Exactly K clusters","Random groups","2 groups only"], ans:1, xp:5},
+      {d:2, q:"The elbow method in K-means finds?", opts:["Best K value","Outliers","Feature importance","Data distribution"], ans:0, xp:10},
+      {d:2, q:"DBSCAN can find clusters of?", opts:["Only circular shapes","Arbitrary shapes","Only K clusters","Equal sizes only"], ans:1, xp:10},
+      {d:3, q:"Silhouette score measures?", opts:["Cluster speed","How well each point fits its cluster","Number of features","Accuracy"], ans:1, xp:20},
+      {d:3, q:"Hierarchical clustering produces?", opts:["Exactly K clusters","A dendrogram showing nested clusters","Only 2 clusters","Random partitions"], ans:1, xp:20}
+    ]
+  }
+};
+
+var allUsers = {
+  student_1:{name:"Student 1",pass:"1234",isAdmin:false},
+  student_2:{name:"Student 2",pass:"1234",isAdmin:false},
+  student_3:{name:"Student 3",pass:"1234",isAdmin:false},
+  student_4:{name:"Student 4",pass:"1234",isAdmin:false},
+  student_5:{name:"Student 5",pass:"1234",isAdmin:false},
+  student_6:{name:"Student 6",pass:"1234",isAdmin:false},
+  student_7:{name:"Student 7",pass:"1234",isAdmin:false},
+  student_8:{name:"Student 8",pass:"1234",isAdmin:false},
+  student_9:{name:"Student 9",pass:"1234",isAdmin:false},
+  student_10:{name:"Student 10",pass:"1234",isAdmin:false},
+  admin:{name:"Admin",pass:"admin123",isAdmin:true}
+};
+
+var allAttempts = [];
+var currentUser = null;
+
+// Quiz state
+var qList=[], qIdx=0, qScore=0, qAnswered=false, qResults=[];
+var timerInterval=null, qStartTime=0, totalTime=0, timesArr=[];
+
+// ===== AUTH =====
+function switchLT(t){
+  document.getElementById("login-form").style.display=t==="login"?"block":"none";
+  document.getElementById("register-form").style.display=t==="register"?"block":"none";
+  document.querySelectorAll(".tab-sw button").forEach(function(b,i){b.className=(i===0&&t==="login")||(i===1&&t==="register")?"active":"";});
+}
+function doLogin(){
+  var n=document.getElementById("ln").value.trim().toLowerCase();
+  var p=document.getElementById("lp").value;
+  var al=document.getElementById("login-alert");
+  if(!n||!p){al.style.display="block";al.textContent="Fill all fields!";return;}
+  if(!allUsers[n]||allUsers[n].pass!==p){al.style.display="block";al.textContent="Wrong ID or password!";return;}
+  al.style.display="none"; currentUser=n; loadApp();
+}
+function doReg(){
+  var n=document.getElementById("rn").value.trim();
+  var id=document.getElementById("ri").value.trim().toLowerCase();
+  var p=document.getElementById("rp").value;
+  var p2=document.getElementById("rp2").value;
+  var al=document.getElementById("reg-alert");
+  al.style.display="block";
+  if(!n||!id||!p||!p2){al.className="alert alert-danger";al.textContent="Fill all fields!";return;}
+  if(p!==p2){al.className="alert alert-danger";al.textContent="Passwords don't match!";return;}
+  if(allUsers[id]){al.className="alert alert-danger";al.textContent="ID already exists!";return;}
+  allUsers[id]={name:n,pass:p,isAdmin:false};
+  al.className="alert alert-success";al.textContent="Done! You can now login.";
+  setTimeout(function(){switchLT("login");document.getElementById("ln").value=id;},1200);
+}
+function doLogout(){
+  currentUser=null;
+  document.getElementById("login-screen").style.display="flex";
+  document.getElementById("main-app").style.display="none";
+  document.getElementById("ln").value="";document.getElementById("lp").value="";
+}
+function loadApp(){
+  document.getElementById("login-screen").style.display="none";
+  document.getElementById("main-app").style.display="block";
+  document.getElementById("hname").textContent="Welcome, "+allUsers[currentUser].name;
+  document.getElementById("admin-tab").style.display=allUsers[currentUser].isAdmin?"block":"none";
+  updateTopics();
+  showTab("dashboard");
+}
+
+// ===== TABS =====
+function showTab(t){
+  ["dashboard","quiz","progress","leaderboard","admin"].forEach(function(id){
+    var el=document.getElementById("tab-"+id);
+    if(el)el.className="section"+(id===t?" active":"");
+  });
+  document.querySelectorAll(".tab").forEach(function(el,i){
+    el.className="tab"+(["dashboard","quiz","progress","leaderboard","admin"][i]===t?" active":"");
+  });
+  if(t==="dashboard")renderDash();
+  if(t==="progress")renderProg();
+  if(t==="leaderboard")renderLB();
+  if(t==="admin"&&allUsers[currentUser].isAdmin)renderAdmin();
+}
+
+// ===== TOPIC CHIPS =====
+var selTopics=[];
+function updateTopics(){
+  var course=document.getElementById("q-course").value;
+  var topics=Object.keys(QB[course]);
+  selTopics=topics.slice();
+  var html=topics.map(function(t){
+    return '<span class="topic-chip sel" data-t="'+t+'" onclick="toggleTopic(this)">'+t+'</span>';
+  }).join("");
+  document.getElementById("topic-chips").innerHTML=html;
+}
+function toggleTopic(el){
+  var t=el.getAttribute("data-t");
+  var idx=selTopics.indexOf(t);
+  if(idx>=0){selTopics.splice(idx,1);el.className="topic-chip unsel";}
+  else{selTopics.push(t);el.className="topic-chip sel";}
+}
+
+// ===== DASHBOARD =====
+function renderDash(){
+  var rows=allAttempts.filter(function(d){return d.student===currentUser;});
+  var correct=rows.filter(function(d){return d.correct;}).length;
+  var xp=rows.reduce(function(s,d){return s+(d.xp||0);},0);
+  var pct=rows.length?Math.round(correct/rows.length*100):0;
+  var times=rows.filter(function(d){return d.time>0;}).map(function(d){return d.time;});
+  var avgT=times.length?Math.round(times.reduce(function(a,b){return a+b;},0)/times.length):0;
+  document.getElementById("d-att").textContent=rows.length;
+  document.getElementById("d-acc").textContent=pct+"%";
+  document.getElementById("d-time").textContent=avgT+"s";
+  document.getElementById("d-xp").textContent=xp;
+  var course=document.getElementById("q-course").value;
+  var topics=Object.keys(QB[course]);
+  var html=topics.map(function(tp){
+    var tr=rows.filter(function(d){return d.topic===tp;});
+    if(!tr.length) return '<div class="topic-card"><div class="topic-header"><span style="font-size:13px;font-weight:600">'+tp+'</span><span style="font-size:11px;color:#aaa">No attempts</span></div></div>';
+    var tc=tr.filter(function(d){return d.correct;}).length;
+    var tpct=Math.round(tc/tr.length*100);
+    var tTimes=tr.filter(function(d){return d.time>0;}).map(function(d){return d.time;});
+    var tAvg=tTimes.length?Math.round(tTimes.reduce(function(a,b){return a+b;},0)/tTimes.length):0;
+    var col=tpct>=70?"#3b6d11":tpct>=50?"#185fa5":"#a32d2d";
+    // sparkline for last 8
+    var last8=tr.slice(-8);
+    var spark=last8.map(function(d){
+      var h=Math.max(4,Math.round(d.correct?20:8));
+      return '<div class="spark-bar" style="height:'+h+'px;background:'+(d.correct?"#3b6d11":"#a32d2d")+'"></div>';
+    }).join("");
+    return '<div class="topic-card">'+
+      '<div class="topic-header">'+
+      '<span style="font-size:13px;font-weight:600">'+tp+'</span>'+
+      '<span style="font-size:13px;font-weight:700;color:'+col+'">'+tpct+'%</span></div>'+
+      '<div style="display:flex;justify-content:space-between;align-items:center">'+
+      '<div>'+
+      '<div class="progress-bar" style="width:140px"><div class="progress-fill" style="width:'+tpct+'%;background:'+col+'"></div></div>'+
+      '<div style="font-size:11px;color:#aaa;margin-top:4px">'+tr.length+' attempts · avg '+tAvg+'s/q</div></div>'+
+      '<div class="sparkline">'+spark+'</div></div></div>';
+  }).join("");
+  document.getElementById("d-topics").innerHTML=html;
+  // banner
+  var banner='<div style="background:#e6f1fb;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:13px;color:#185fa5;font-weight:500">👋 '+allUsers[currentUser].name+' · <b>'+xp+' XP</b> · Accuracy: <b>'+pct+'%</b></div>';
+  document.getElementById("dash-banner").innerHTML=banner;
+}
+
+// ===== QUIZ =====
+function startQuiz(){
+  if(!selTopics.length){alert("Please select at least one topic!");return;}
+  var course=document.getElementById("q-course").value;
+  var count=parseInt(document.getElementById("q-count").value);
+  qList=[]; qIdx=0; qScore=0; qAnswered=false; qResults=[]; timesArr=[];
+  selTopics.forEach(function(tp){
+    var pool=QB[course][tp].slice().sort(function(a,b){return a.d-b.d;});
+    // pick easy first, then medium, then hard — take 'count' questions
+    var picked=pool.slice(0,count);
+    picked.forEach(function(q){q._topic=tp;q._course=course;});
+    qList=qList.concat(picked);
+  });
+  document.getElementById("quiz-setup").style.display="none";
+  document.getElementById("quiz-active").style.display="block";
+  document.getElementById("quiz-done").style.display="none";
+  startTimer();
+  renderQ();
+}
+
+var timerSec=0;
+function startTimer(){
+  clearInterval(timerInterval);
+  timerSec=0;
+  qStartTime=Date.now();
+  timerInterval=setInterval(function(){
+    timerSec=Math.round((Date.now()-qStartTime)/1000);
+    var el=document.getElementById("q-timer");
+    if(el){
+      el.textContent=timerSec+"s";
+      el.className="timer-num"+(timerSec>30?" timer-warn":"");
+    }
+  },500);
+}
+
+function renderQ(){
+  if(qIdx>=qList.length){finishQuiz();return;}
+  var q=qList[qIdx];
+  startTimer();
+  var dLabel={1:"🟢 Easy",2:"🟡 Medium",3:"🔴 Hard"}[q.d];
+  var dStyle={1:"background:#e6f1fb;color:#185fa5",2:"background:#fff8e1;color:#b45309",3:"background:#fcebeb;color:#a32d2d"}[q.d];
+  document.getElementById("q-topic-tag").textContent=q._topic;
+  document.getElementById("q-diff-tag").setAttribute("style",dStyle+";font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px");
+  document.getElementById("q-diff-tag").textContent=dLabel;
+  document.getElementById("q-counter").textContent="Q"+(qIdx+1)+"/"+qList.length;
+  document.getElementById("q-pbar").style.width=Math.round(qIdx/qList.length*100)+"%";
+  document.getElementById("q-text").textContent=q.q;
+  document.getElementById("q-opts").innerHTML=q.opts.map(function(o,i){
+    return '<button class="option-btn" onclick="answerQ('+i+')">'+String.fromCharCode(65+i)+'. '+o+'</button>';
+  }).join("");
+  document.getElementById("q-result").style.display="none";
+  document.getElementById("q-next").style.display="none";
+  // Update avg time
+  var avgEl=document.getElementById("q-avg-time");
+  if(avgEl&&timesArr.length){
+    var avg=Math.round(timesArr.reduce(function(a,b){return a+b;},0)/timesArr.length);
+    avgEl.textContent=avg+"s";
+  }
+  qAnswered=false;
+}
+
+function answerQ(idx){
+  if(qAnswered)return;
+  qAnswered=true;
+  clearInterval(timerInterval);
+  var elapsed=Math.round((Date.now()-qStartTime)/1000);
+  timesArr.push(elapsed);
+  var q=qList[qIdx];
+  var correct=idx===q.ans;
+  if(correct)qScore++;
+  qResults.push({q:q.q,chosen:q.opts[idx],correct_ans:q.opts[q.ans],isCorrect:correct,diff:q.d,topic:q._topic,xp:q.xp,time:elapsed});
+  document.querySelectorAll(".option-btn").forEach(function(b,i){
+    if(i===q.ans)b.classList.add("correct");
+    else if(i===idx&&!correct)b.classList.add("wrong");
+    b.style.pointerEvents="none";
+  });
+  var res=document.getElementById("q-result");
+  res.style.display="block";
+  res.className="result-msg "+(correct?"result-correct":"result-wrong");
+  res.textContent=(correct?"✓ Correct! +"+q.xp+" XP":"✗ Wrong. Answer: "+q.opts[q.ans])+" · "+elapsed+"s";
+  document.getElementById("q-next").style.display="block";
+  var ts=allAttempts.length?Math.max.apply(null,allAttempts.map(function(d){return d.ts;}))+1:1;
+  allAttempts.push({student:currentUser,course:q._course,topic:q._topic,diff:q.d,correct:correct?1:0,xp:correct?q.xp:0,time:elapsed,ts:ts});
+}
+
+function nextQ(){qIdx++;renderQ();}
+
+function finishQuiz(){
+  clearInterval(timerInterval);
+  document.getElementById("quiz-active").style.display="none";
+  document.getElementById("quiz-done").style.display="block";
+  var total=qResults.length;
+  var correct=qResults.filter(function(r){return r.isCorrect;}).length;
+  var pct=Math.round(correct/total*100);
+  var xpEarned=qResults.filter(function(r){return r.isCorrect;}).reduce(function(s,r){return s+r.xp;},0);
+  var avgT=Math.round(timesArr.reduce(function(a,b){return a+b;},0)/timesArr.length);
+  document.getElementById("done-emoji").textContent=pct>=80?"🏆":pct>=60?"⭐":"📚";
+  document.getElementById("done-score").textContent=correct+"/"+total;
+  document.getElementById("done-sub").textContent=pct+"% · +"+xpEarned+" XP · Avg time: "+avgT+"s/question";
+  var bw=document.getElementById("done-badge");
+  if(pct>=80)bw.innerHTML='<span class="badge badge-success">Excellent! 🎉</span>';
+  else if(pct>=60)bw.innerHTML='<span class="badge badge-warn">Good Progress ⭐</span>';
+  else bw.innerHTML='<span class="badge badge-danger">Keep Practicing 📚</span>';
+  // Time analysis
+  var slowQ=qResults.slice().sort(function(a,b){return b.time-a.time;})[0];
+  var fastQ=qResults.slice().sort(function(a,b){return a.time-b.time;})[0];
+  var byDiff={1:[],2:[],3:[]};
+  qResults.forEach(function(r){byDiff[r.diff].push(r.time);});
+  var tHtml='<div style="font-size:13px;margin-bottom:8px">⏱ Avg: <b>'+avgT+'s</b> per question</div>';
+  [{d:1,label:"🟢 Easy"},{d:2,label:"🟡 Medium"},{d:3,label:"🔴 Hard"}].forEach(function(lv){
+    var arr=byDiff[lv.d];
+    if(!arr.length)return;
+    var a=Math.round(arr.reduce(function(x,y){return x+y;},0)/arr.length);
+    tHtml+='<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #f5f5f5"><span>'+lv.label+'</span><span style="font-weight:600">avg '+a+'s</span></div>';
+  });
+  if(slowQ)tHtml+='<div style="font-size:12px;color:#a32d2d;margin-top:6px">🐢 Slowest: '+slowQ.time+'s — '+slowQ.q.slice(0,40)+'...</div>';
+  if(fastQ)tHtml+='<div style="font-size:12px;color:#3b6d11;margin-top:4px">⚡ Fastest: '+fastQ.time+'s — '+fastQ.q.slice(0,40)+'...</div>';
+  document.getElementById("done-time").innerHTML=tHtml;
+  // Topic breakdown
+  var topics=[...new Set(qResults.map(function(r){return r.topic;}))];
+  var tpHtml=topics.map(function(tp){
+    var tr=qResults.filter(function(r){return r.topic===tp;});
+    var tc=tr.filter(function(r){return r.isCorrect;}).length;
+    var tpct=Math.round(tc/tr.length*100);
+    var col=tpct>=70?"#3b6d11":tpct>=50?"#185fa5":"#a32d2d";
+    var tAvg=Math.round(tr.map(function(r){return r.time;}).reduce(function(a,b){return a+b;},0)/tr.length);
+    return '<div class="skill-row">'+
+      '<span class="skill-name">'+tp+'</span>'+
+      '<div class="progress-bar" style="flex:1"><div class="progress-fill" style="width:'+tpct+'%;background:'+col+'"></div></div>'+
+      '<span class="skill-pct">'+tpct+'%</span>'+
+      '<span style="font-size:11px;color:#aaa;margin-left:6px">'+tAvg+'s</span></div>';
+  }).join("");
+  document.getElementById("done-topics").innerHTML=tpHtml;
+  // Question review
+  var rvHtml=qResults.map(function(r,i){
+    var dLabel={1:"🟢Easy",2:"🟡Med",3:"🔴Hard"}[r.diff];
+    return '<div style="padding:8px 0;border-bottom:1px solid #f5f5f5">'+
+      '<div style="display:flex;gap:6px;align-items:center;margin-bottom:3px">'+
+      '<span style="font-size:10px;color:#888">'+dLabel+'</span>'+
+      '<span style="font-size:10px;background:#e6f1fb;color:#185fa5;padding:1px 7px;border-radius:99px">'+r.topic+'</span>'+
+      '<span style="font-size:10px;color:#aaa;margin-left:auto">⏱'+r.time+'s</span></div>'+
+      '<div style="font-size:12px;font-weight:500;margin-bottom:2px">Q'+(i+1)+': '+r.q+'</div>'+
+      '<div style="font-size:12px;color:'+(r.isCorrect?"#3b6d11":"#a32d2d")+'">'+
+      (r.isCorrect?"✓ "+r.chosen+" (+"+r.xp+"XP)":"✗ You: "+r.chosen+" → "+r.correct_ans)+'</div></div>';
+  }).join("");
+  document.getElementById("done-review").innerHTML=rvHtml;
+  document.getElementById("q-pbar").style.width="100%";
+}
+
+function resetQuiz(){
+  document.getElementById("quiz-setup").style.display="block";
+  document.getElementById("quiz-active").style.display="none";
+  document.getElementById("quiz-done").style.display="none";
+}
+
+// ===== PROGRESS =====
+function renderProg(){
+  var rows=allAttempts.filter(function(d){return d.student===currentUser;});
+  if(!rows.length){
+    ["prog-topics","prog-time","prog-history"].forEach(function(id){
+      document.getElementById(id).innerHTML='<div style="font-size:13px;color:#aaa;text-align:center;padding:1rem">No attempts yet. Take a quiz!</div>';
+    });
+    return;
+  }
+  // Topic progress
+  var allTopics=[...new Set(rows.map(function(d){return d.topic;}))];
+  var tpHtml=allTopics.map(function(tp){
+    var tr=rows.filter(function(d){return d.topic===tp;});
+    var tc=tr.filter(function(d){return d.correct;}).length;
+    var tpct=Math.round(tc/tr.length*100);
+    var col=tpct>=70?"#3b6d11":tpct>=50?"#185fa5":"#a32d2d";
+    var tTimes=tr.filter(function(d){return d.time>0;}).map(function(d){return d.time;});
+    var tAvg=tTimes.length?Math.round(tTimes.reduce(function(a,b){return a+b;},0)/tTimes.length):0;
+    // Per difficulty
+    var dHtml=[{d:1,label:"Easy"},{d:2,label:"Med"},{d:3,label:"Hard"}].map(function(lv){
+      var dr=tr.filter(function(d){return d.diff===lv.d;});
+      if(!dr.length) return '';
+      var dp=Math.round(dr.filter(function(d){return d.correct;}).length/dr.length*100);
+      var dt=dr.filter(function(d){return d.time>0;});
+      var da=dt.length?Math.round(dt.reduce(function(s,d){return s+d.time;},0)/dt.length):0;
+      return '<span style="font-size:11px;color:#555;margin-right:10px">'+lv.label+': <b>'+dp+'%</b> avg <b>'+da+'s</b></span>';
+    }).join("");
+    return '<div class="topic-card">'+
+      '<div class="topic-header"><span style="font-size:13px;font-weight:700">'+tp+'</span><span style="font-size:13px;font-weight:700;color:'+col+'">'+tpct+'%</span></div>'+
+      '<div class="skill-row" style="margin-bottom:4px"><div class="progress-bar" style="flex:1"><div class="progress-fill" style="width:'+tpct+'%;background:'+col+'"></div></div><span style="font-size:11px;color:#aaa;margin-left:8px">'+tr.length+' tries · avg '+tAvg+'s</span></div>'+
+      '<div>'+dHtml+'</div></div>';
+  }).join("");
+  document.getElementById("prog-topics").innerHTML=tpHtml||'<div style="color:#aaa;font-size:13px">No data yet</div>';
+  // Time per difficulty
+  var timeHtml=[{d:1,label:"🟢 Easy",col:"#185fa5"},{d:2,label:"🟡 Medium",col:"#b45309"},{d:3,label:"🔴 Hard",col:"#a32d2d"}].map(function(lv){
+    var dr=rows.filter(function(d){return d.diff===lv.d&&d.time>0;});
+    if(!dr.length)return '';
+    var times=dr.map(function(d){return d.time;});
+    var avg=Math.round(times.reduce(function(a,b){return a+b;},0)/times.length);
+    var mn=Math.min.apply(null,times);
+    var mx=Math.max.apply(null,times);
+    return '<div style="padding:10px 0;border-bottom:1px solid #f5f5f5">'+
+      '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">'+
+      '<span style="font-size:13px;font-weight:600">'+lv.label+'</span>'+
+      '<span style="font-size:13px;font-weight:700;color:'+lv.col+'">avg '+avg+'s</span></div>'+
+      '<div style="font-size:12px;color:#888">Min: <b>'+mn+'s</b> · Max: <b>'+mx+'s</b> · '+dr.length+' questions</div></div>';
+  }).join("");
+  document.getElementById("prog-time").innerHTML=timeHtml||'<div style="color:#aaa;font-size:13px">No data yet</div>';
+  // History
+  var histHtml=rows.slice().reverse().map(function(r){
+    var dLabel={1:"🟢",2:"🟡",3:"🔴"}[r.diff]||"❓";
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:1px solid #f5f5f5">'+
+      '<div><div style="font-size:13px;font-weight:500">'+dLabel+' '+r.topic+'</div>'+
+      '<div style="font-size:11px;color:#aaa">⏱ '+r.time+'s · +'+(r.xp||0)+' XP</div></div>'+
+      '<span class="badge '+(r.correct?"badge-success":"badge-danger")+'">'+(r.correct?"Correct":"Wrong")+'</span></div>';
+  }).join("");
+  document.getElementById("prog-history").innerHTML=histHtml;
+}
+
+// ===== LEADERBOARD =====
+function renderLB(){
+  var board=Object.keys(allUsers).filter(function(id){return !allUsers[id].isAdmin;}).map(function(id){
+    var rows=allAttempts.filter(function(d){return d.student===id;});
+    var correct=rows.filter(function(d){return d.correct;}).length;
+    var xp=rows.reduce(function(s,d){return s+(d.xp||0);},0);
+    var pct=rows.length?Math.round(correct/rows.length*100):0;
+    var times=rows.filter(function(d){return d.time>0;}).map(function(d){return d.time;});
+    var avgT=times.length?Math.round(times.reduce(function(a,b){return a+b;},0)/times.length):0;
+    return {id:id,name:allUsers[id].name,xp:xp,pct:pct,attempts:rows.length,avgT:avgT};
+  }).sort(function(a,b){return b.xp-a.xp||b.pct-a.pct;});
+  var medals=["🥇","🥈","🥉"];
+  document.getElementById("lb-list").innerHTML=board.map(function(s,i){
+    var c=s.pct>=70?"#3b6d11":s.pct>=50?"#185fa5":"#a32d2d";
+    var isMe=s.id===currentUser;
+    return '<div style="display:flex;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5;background:'+(isMe?"#f0f4ff":"transparent")+';border-radius:'+(isMe?"8px":"0")+';padding-left:'+(isMe?"8px":"0")+'">'+
+      '<div style="width:24px;text-align:center;font-size:15px">'+(i<3?medals[i]:i+1)+'</div>'+
+      '<div style="flex:1;margin-left:8px"><div style="font-size:13px;font-weight:'+(isMe?700:500)+'">'+s.name+(isMe?' <span style="font-size:10px;color:#185fa5">(You)</span>':'')+'</div>'+
+      '<div style="font-size:11px;color:#aaa">'+s.xp+' XP · '+s.attempts+' attempts · avg '+s.avgT+'s/q</div></div>'+
+      '<div style="text-align:right"><div style="font-size:13px;font-weight:700;color:'+c+'">'+s.pct+'%</div>'+
+      '<div class="mini-bar" style="margin-left:auto"><div class="mini-fill" style="width:'+s.pct+'%;background:'+c+'"></div></div></div></div>';
+  }).join("");
+}
+
+// ===== ADMIN =====
+function renderAdmin(){
+  var students=Object.keys(allUsers).filter(function(id){return !allUsers[id].isAdmin;});
+  var total=allAttempts.length;
+  var totalC=allAttempts.filter(function(d){return d.correct;}).length;
+  var avgA=total?Math.round(totalC/total*100):0;
+  var html='<div class="stat-grid" style="margin-bottom:12px">'+
+    '<div class="stat-card"><div class="stat-label">Students</div><div class="stat-val">'+students.length+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Total Attempts</div><div class="stat-val">'+total+'</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Overall Accuracy</div><div class="stat-val">'+avgA+'%</div></div>'+
+    '<div class="stat-card"><div class="stat-label">Active Students</div><div class="stat-val">'+students.filter(function(id){return allAttempts.some(function(d){return d.student===id;});}).length+'</div></div></div>';
+  html+=students.map(function(id){
+    var rows=allAttempts.filter(function(d){return d.student===id;});
+    var correct=rows.filter(function(d){return d.correct;}).length;
+    var xp=rows.reduce(function(s,d){return s+(d.xp||0);},0);
+    var pct=rows.length?Math.round(correct/rows.length*100):0;
+    var times=rows.filter(function(d){return d.time>0;}).map(function(d){return d.time;});
+    var avgT=times.length?Math.round(times.reduce(function(a,b){return a+b;},0)/times.length):0;
+    var c=pct>=70?"#3b6d11":pct>=50?"#185fa5":"#a32d2d";
+    return '<div style="display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f5f5f5">'+
+      '<div><div style="font-size:13px;font-weight:500">'+allUsers[id].name+'</div>'+
+      '<div style="font-size:11px;color:#aaa">'+id+' · '+rows.length+' attempts · '+xp+' XP · avg '+avgT+'s/q</div></div>'+
+      '<div style="font-size:14px;font-weight:700;color:'+c+'">'+pct+'%</div></div>';
+  }).join("");
+  document.getElementById("admin-content").innerHTML=html;
+}
+</script>
+</body>
+</html>
